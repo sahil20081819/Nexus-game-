@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>NEXUS: Aether — Prototype 01</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050914;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;right:12px;z-index:2;pointer-events:none;text-shadow:0 2px 4px #000}
+#title{font-weight:800;letter-spacing:2px;font-size:18px;color:#8eeaff}
+#mission{font-size:12px;margin-top:5px}
+#stats{margin-top:8px;font-size:13px}
+#help{position:fixed;top:12px;right:12px;z-index:3;background:#071525cc;border:1px solid #5adfff;border-radius:9px;padding:8px;font-size:11px;max-width:145px}
+#controls{position:fixed;bottom:18px;left:12px;right:12px;z-index:4;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px;gap:5px}
+button{border:1px solid #8deaff;background:#09223acc;color:white;border-radius:12px;font-size:17px;font-weight:bold;touch-action:none}
+.pad button{width:48px;height:48px}
+.actions{display:flex;gap:8px;align-items:end}
+.actions button{width:66px;height:58px;font-size:12px}
+#blast{background:#0879b9dd}#dash{background:#6633aadd}
+#message{position:fixed;left:50%;top:48%;transform:translate(-50%,-50%);z-index:5;background:#071525e8;border:1px solid #75eaff;border-radius:14px;padding:16px 20px;text-align:center;max-width:80%;font-weight:bold}
+#start{margin-top:12px;padding:12px 22px;background:#0879b9}
+#bar{height:7px;width:150px;background:#243447;border-radius:8px;margin-top:5px;overflow:hidden}
+#health{height:100%;width:100%;background:#38e59b}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud"><div id="title">NEXUS // AETHER</div><div id="mission">MISSION 01 — FIRST CONTACT</div><div id="stats">Health <span id="hp">100</span>% · Drones <span id="kills">0</span>/5</div><div id="bar"><div id="health"></div></div></div>
+<div id="help">Move: arrows / WASD<br>Blast: Space or BLAST<br>Dash: Shift or DASH<br>Drag screen to look</div>
+<div id="controls">
+ <div class="pad">
+  <span></span><button data-key="ArrowUp">▲</button><span></span>
+  <button data-key="ArrowLeft">◀</button><button data-key="ArrowDown">▼</button><button data-key="ArrowRight">▶</button>
+ </div>
+ <div class="actions"><button id="dash">DASH</button><button id="blast">BLAST</button></div>
+</div>
+<div id="message"><div style="font-size:20px;color:#8eeaff">NEXUS: AETHER</div><div style="font-size:13px;margin-top:8px">Prototype 01 · Defeat 5 rogue drones</div><button id="start">START MISSION</button></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+const root=document.getElementById('game'), msg=document.getElementById('message');
+if(!window.THREE){msg.innerHTML='Three.js could not load.<br>Connect to the internet and refresh.';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x07111f);scene.fog=new THREE.Fog(0x07111f,35,120);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9ccfff,0x182030,2));
+const sun=new THREE.DirectionalLight(0xffffff,2);sun.position.set(20,35,15);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x172638,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.15;scene.add(ground);
+const grid=new THREE.GridHelper(180,45,0x24506b,0x183044);grid.position.y=-.12;scene.add(grid);
+for(let i=0;i<65;i++){let h=5+Math.random()*22,w=3+Math.random()*5;let b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.58+Math.random()*.08,.35,.12+Math.random()*.12),metalness:.35,roughness:.75}));b.position.set((Math.random()-.5)*140,h/2,(Math.random()-.5)*140);scene.add(b);let win=new THREE.Mesh(new THREE.BoxGeometry(w*.75,.12,.05),new THREE.MeshBasicMaterial({color:0x2b9ac4}));win.position.set(b.position.x,b.position.y,b.position.z+w/2+.03);scene.add(win);}
+const hero=new THREE.Group();scene.add(hero);
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.55,.95,5,10),new THREE.MeshStandardMaterial({color:0x146b9b,metalness:.7,roughness:.25}));body.position.y=1.25;hero.add(body);
+const chest=new THREE.Mesh(new THREE.SphereGeometry(.27,16,12),new THREE.MeshBasicMaterial({color:0x7cf4ff}));chest.position.set(0,1.45,.48);hero.add(chest);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,16,12),new THREE.MeshStandardMaterial({color:0x182d45,metalness:.65,roughness:.2}));head.position.y=2.15;hero.add(head);
+for(let s of [-1,1]){let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.65,4,8),new THREE.MeshStandardMaterial({color:0x1c8fbd,metalness:.65}));arm.position.set(s*.68,1.35,0);arm.rotation.z=s*.12;hero.add(arm);let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.65,4,8),new THREE.MeshStandardMaterial({color:0x142d4b,metalness:.6}));leg.position.set(s*.28,.48,0);hero.add(leg);}
+const drones=[];for(let i=0;i<5;i++){let d=new THREE.Group();let core=new THREE.Mesh(new THREE.SphereGeometry(.55,16,12),new THREE.MeshStandardMaterial({color:0x651e39,emissive:0x4b071a,metalness:.6}));d.add(core);let eye=new THREE.Mesh(new THREE.SphereGeometry(.16,12,8),new THREE.MeshBasicMaterial({color:0xff496b}));eye.position.z=.5;d.add(eye);d.position.set((Math.random()-.5)*28,2,(Math.random()-.5)*28-12);scene.add(d);d.userData={alive:true,phase:Math.random()*6};drones.push(d);}
+const blasts=[];let keys={},hp=100,kills=0,started=false,yaw=0,pitch=.18,lastX=null,lastY=null;
+function shoot(){if(!started)return;let g=new THREE.Mesh(new THREE.SphereGeometry(.22,12,8),new THREE.MeshBasicMaterial({color:0x75f5ff}));let dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));g.position.copy(hero.position).add(new THREE.Vector3(0,1.5,0)).add(dir.clone().multiplyScalar(1.1));g.userData={dir,life:55};scene.add(g);blasts.push(g);}
+function dash(){if(!started)return;hero.position.x+=Math.sin(yaw)*3;hero.position.z-=Math.cos(yaw)*3;}
+function move(e){if(!started)return;let v=new THREE.Vector3();if(keys.ArrowUp||keys.w)v.z-=1;if(keys.ArrowDown||keys.s)v.z+=1;if(keys.ArrowLeft||keys.a)v.x-=1;if(keys.ArrowRight||keys.d)v.x+=1;if(v.length()){v.normalize().applyAxisAngle(new THREE.Vector3(0,1,0),yaw);hero.position.addScaledVector(v,.19);hero.rotation.y=yaw;}}
+document.querySelectorAll('[data-key]').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.code==='Space')shoot();if(e.key==='Shift')dash();});addEventListener('keyup',e=>keys[e.key]=false);
+document.getElementById('blast').onclick=shoot;document.getElementById('dash').onclick=dash;
+renderer.domElement.addEventListener('pointerdown',e=>{lastX=e.clientX;lastY=e.clientY});renderer.domElement.addEventListener('pointermove',e=>{if(lastX!==null){yaw-=(e.clientX-lastX)*.006;pitch=Math.max(-.1,Math.min(.6,pitch+(e.clientY-lastY)*.003));lastX=e.clientX;lastY=e.clientY;}});addEventListener('pointerup',()=>{lastX=null;lastY=null});
+document.getElementById('start').onclick=()=>{started=true;msg.style.display='none';};
+function animate(){requestAnimationFrame(animate);if(started){move();for(let d of drones){if(!d.userData.alive)continue;d.userData.phase+=.025;d.position.y=2+Math.sin(d.userData.phase)*.4;let to=hero.position.clone().sub(d.position);if(to.length()<13){d.position.add(to.normalize().multiplyScalar(.025));if(to.length()<2.2&&Math.random()<.012){hp=Math.max(0,hp-1);document.getElementById('hp').textContent=hp;document.getElementById('health').style.width=hp+'%';}}}
+for(let i=blasts.length-1;i>=0;i--){let b=blasts[i];b.position.addScaledVector(b.userData.dir,.85);b.userData.life--;for(let d of drones){if(d.userData.alive&&b.position.distanceTo(d.position)<1){d.userData.alive=false;scene.remove(d);kills++;document.getElementById('kills').textContent=kills;if(kills===5){msg.style.display='block';msg.innerHTML='<div style="font-size:22px;color:#8eeaff">MISSION COMPLETE</div><div style="margin-top:8px">All 5 rogue drones defeated.</div><button id="again" style="margin-top:12px;padding:12px 22px">RESTART</button>';document.getElementById('again').onclick=()=>location.reload();}break;}}if(b.userData.life<=0||!b.parent){scene.remove(b);blasts.splice(i,1);}}
+}
+let offset=new THREE.Vector3(0,5,9).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);camera.position.copy(hero.position).add(offset);camera.lookAt(hero.position.x,hero.position.y+1.3,hero.position.z);renderer.render(scene,camera);}
+animate();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+</body></html>
